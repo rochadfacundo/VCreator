@@ -1,4 +1,15 @@
-import { AbsoluteFill, Sequence, staticFile } from "remotion";
+import {
+  AbsoluteFill,
+  Sequence,
+  staticFile,
+  interpolate,
+  useCurrentFrame,
+  Easing,
+} from "remotion";
+import {
+  DEFAULT_OUTRO_TRANSITION_SECONDS,
+} from "./config/defaults";
+
 import { Audio } from "@remotion/media";
 
 import type { PreparedStory } from "./models/story";
@@ -7,8 +18,13 @@ import { Subtitles } from "./components/Subtitles";
 import { AnimatedImage } from "./components/AnimatedImage";
 import { SceneTransition } from "./components/SceneTransition";
 import { BackgroundMusic } from "./components/BackgroundMusic";
+import { TitleCard } from "./components/TitleCard";
 
 import { resolveVisualConfig } from "./utils/visualConfig";
+
+import {
+  getTitleCardDurationInFrames,
+} from "./utils/titleCardConfig";
 
 // ======================================
 // PROPIEDADES
@@ -22,9 +38,35 @@ export type StoryCompositionProps = {
 // COMPOSICIÓN PRINCIPAL
 // ======================================
 
+/**
+ * Composición audiovisual principal de VideoCreator.
+ *
+ * Integra las imágenes, transiciones, narración,
+ * subtítulos, música y pantallas opcionales de
+ * introducción y cierre.
+ *
+ * Las posiciones temporales de las escenas son
+ * determinadas previamente por StoryService.
+ */
 export const MyComposition = ({
   story,
 }: StoryCompositionProps) => {
+
+  const frame = useCurrentFrame();
+  const fps = story.video.fps;
+
+  // ======================================
+  // CONFIGURACIÓN DE INTRO Y OUTRO
+  // ======================================
+
+  const introDurationInFrames =
+    getTitleCardDurationInFrames(story.intro, fps);
+
+  const outroDurationInFrames =
+    getTitleCardDurationInFrames(story.outro, fps);
+
+  const outroStartFrame =
+    story.totalDurationInFrames - outroDurationInFrames;
 
   // ======================================
   // CONFIGURACIÓN VISUAL DE LAS ESCENAS
@@ -38,7 +80,7 @@ export const MyComposition = ({
     );
 
     const requestedTransitionFrames = Math.round(
-      visual.transition.durationInSeconds * story.video.fps
+      visual.transition.durationInSeconds * fps
     );
 
     const transitionFrames =
@@ -59,11 +101,63 @@ export const MyComposition = ({
     };
   });
 
+  // ======================================
+  // FUNDIDO FINAL DE LA HISTORIA
+  // ======================================
+
+  const lastScene =
+    story.scenes[story.scenes.length - 1];
+
+  // Si existe un outro, la última escena se desvanece
+  // progresivamente antes de mostrar la pantalla final.
+  const outroTransitionFrames =
+    outroDurationInFrames > 0 && lastScene
+      ? Math.max(
+          0,
+          Math.min(
+            Math.round(DEFAULT_OUTRO_TRANSITION_SECONDS * fps),
+            lastScene.durationInFrames - 1
+          )
+        )
+      : 0;
+
+  const outroTransitionOpacity = outroTransitionFrames > 0 ? interpolate(frame,
+          [
+            outroStartFrame - outroTransitionFrames,
+            outroStartFrame - 1,
+          ].map((value, index) =>
+            index === 0 && outroTransitionFrames === 1
+              ? value - 1
+              : value
+          ),
+          [0, 1],
+          {
+            extrapolateLeft: "clamp",
+            extrapolateRight: "clamp",
+            easing: Easing.inOut(Easing.sin),
+          }
+        )
+      : 0;
+
   return (
     <AbsoluteFill style={{ backgroundColor: "black" }}>
 
       {/* ====================================== */}
-      {/* CAPA 1: IMÁGENES Y TRANSICIONES */}
+      {/* CAPA 1: PANTALLA DE INTRODUCCIÓN */}
+      {/* ====================================== */}
+
+      {story.intro && introDurationInFrames > 0 && (
+        <Sequence
+          name="Intro"
+          from={0}
+          durationInFrames={introDurationInFrames}
+        >
+          <TitleCard config={story.intro} />
+        </Sequence>
+      )}
+
+      {/* ====================================== */}
+      {/* CAPA 2: IMÁGENES Y TRANSICIONES */}
       {/* ====================================== */}
 
       {visualScenes.map((item, index) => {
@@ -103,7 +197,7 @@ export const MyComposition = ({
       })}
 
       {/* ====================================== */}
-      {/* CAPA 2: NARRACIÓN */}
+      {/* CAPA 3: NARRACIÓN */}
       {/* ====================================== */}
 
       {story.scenes.map((scene) => (
@@ -118,7 +212,22 @@ export const MyComposition = ({
       ))}
 
       {/* ====================================== */}
-      {/* CAPA 3: SUBTÍTULOS */}
+      {/* CAPA 4: FUNDIDO HACIA EL OUTRO */}
+      {/* ====================================== */}
+
+      {outroTransitionFrames > 0 &&
+        frame >= outroStartFrame - outroTransitionFrames &&
+        frame < outroStartFrame && (
+          <AbsoluteFill
+            style={{
+              backgroundColor: "black",
+              opacity: outroTransitionOpacity,
+            }}
+          />
+        )}
+
+      {/* ====================================== */}
+      {/* CAPA 5: SUBTÍTULOS */}
       {/* ====================================== */}
 
       {story.scenes.map((scene) => (
@@ -133,7 +242,21 @@ export const MyComposition = ({
       ))}
 
       {/* ====================================== */}
-      {/* CAPA 4: MÚSICA DE FONDO */}
+      {/* CAPA 6: PANTALLA DE CIERRE */}
+      {/* ====================================== */}
+
+      {story.outro && outroDurationInFrames > 0 && (
+        <Sequence
+          name="Outro"
+          from={outroStartFrame}
+          durationInFrames={outroDurationInFrames}
+        >
+          <TitleCard config={story.outro} />
+        </Sequence>
+      )}
+
+      {/* ====================================== */}
+      {/* CAPA 7: MÚSICA DE FONDO */}
       {/* ====================================== */}
 
       {story.music && (

@@ -1,32 +1,9 @@
 {
   "id": "greetings",
   "title": "The Teacher's Greeting Challenge",
-  "language": "en-US",
-  "video": {
-    "width": 1920,
-    "height": 1080,
-    "fps": 30
-  },
-  "narrator": {
-    "voice": "en-US-ChristopherNeural",
-    "rate": "-10%",
-    "pitch": "-10Hz"
-  },
+  "format": "long",
   "music": {
-    "enabled": true,
-    "file": "music/Morning Mandolin - Chris Haugen.mp3",
-    "volume": 0.20,
-    "loop": true,
-    "fadeInSeconds": 2,
-    "fadeOutSeconds": 3
-  },
-  "visual": {
-    "effect": "auto",
-    "intensity": 0.10,
-    "transition": {
-      "type": "fade",
-      "durationInSeconds": 0.5
-    }
+    "file": "music/Morning Mandolin - Chris Haugen.mp3"
   },
   "scenes": [
     {

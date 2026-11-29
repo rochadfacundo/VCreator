@@ -1,10 +1,10 @@
-import { readFile, rm } from "node:fs/promises";
+import { rm } from "node:fs/promises";
 import path from "node:path";
 
 import { TextToSpeechService } from "../src/services/textToSpeechService";
 import { AudioCacheService } from "../src/services/audioCacheService";
 
-import type { Story } from "../src/models/story";
+import { StoryConfigService } from "../src/services/storyConfigService";
 
 async function main(): Promise<void> {
 
@@ -15,9 +15,10 @@ async function main(): Promise<void> {
     ? Number(process.argv[3])
     : undefined;
 
-  const content = await readFile(storyPath, "utf-8");
+  // Cargar la historia con su configuración resuelta.
+  const storyConfigService = new StoryConfigService();
 
-  const story: Story = JSON.parse(content);
+  const story = await storyConfigService.loadStory(storyPath);
 
   const tts = new TextToSpeechService(story.narrator);
 

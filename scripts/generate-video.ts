@@ -1,11 +1,6 @@
 import { spawn } from "node:child_process";
-
-import {
-  readFile,
-  writeFile,
-  access,
-  mkdir,
-} from "node:fs/promises";
+import { StoryConfigService } from "../src/services/storyConfigService";
+import { readFile, writeFile, access, mkdir, } from "node:fs/promises";
 
 import path from "node:path";
 
@@ -14,10 +9,7 @@ import type {
   PreparedStory,
 } from "../src/models/story";
 
-async function runCommand(
-  command: string,
-  args: string[]
-): Promise<void> {
+async function runCommand(command: string, args: string[]): Promise<void> {
 
   return new Promise((resolve, reject) => {
 
@@ -97,17 +89,14 @@ async function main(): Promise<void> {
     `${storyId}.json`
   );
 
-  const content = await readFile(
-    storyPath,
-    "utf-8"
-  );
+  // Cargar y resolver la configuración de la historia
+  // antes de validar sus recursos audiovisuales.
+  const storyConfigService = new StoryConfigService();
 
-  const story: Story = JSON.parse(content);
+  const story = await storyConfigService.loadStory(storyPath);
 
   if (story.id !== storyId) {
-    throw new Error(
-      "Story ID does not match the filename"
-    );
+    throw new Error("Story ID does not match the filename");
   }
 
   console.log("\n==================================");

@@ -50,6 +50,8 @@ temp/
 .cache/
 npm-debug.log*
 
+src/stories/*.json
+
 # ======================================
 # EDITORES Y SISTEMA OPERATIVO
 # ======================================
