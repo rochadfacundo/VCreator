@@ -1,11 +1,11 @@
 import type {
-    NarratorConfig,
-    VideoConfig,
-    VisualConfig,
-    TitleCardConfig,
-    MusicConfig,
-  } from "../models/story";
-  
+  NarratorConfig,
+  VideoConfig,
+  VisualConfig,
+  TitleCardConfig,
+  MusicConfig,
+  SubtitleConfig,
+} from "../models/story";
   // ======================================
   // CONFIGURACIÓN GENERAL DEL NARRADOR
   // ======================================
@@ -21,6 +21,9 @@ import type {
     rate: "-10%",
     pitch: "-10Hz",
   };
+
+
+  
   
   // ======================================
   // FORMATOS DE VIDEO
@@ -132,6 +135,37 @@ import type {
     textColor: "#FFFFFF",
     subtitleColor: "#CCCCCC",
   };
+
+  // ======================================
+  // CONFIGURACIÓN DE SUBTÍTULOS
+  // ======================================
+
+  /**
+   * Configuración predeterminada de subtítulos.
+   *
+   * Se aplica a todas las historias que no
+   * proporcionen una configuración particular.
+   *
+   * Por defecto, las palabras se resaltan
+   * progresivamente durante la narración,
+   * conservando su color hasta finalizar
+   * el bloque correspondiente.
+   */
+  export const DEFAULT_SUBTITLES: SubtitleConfig = {
+    enabled: true,
+    mode: "progressive",
+
+    textColor: "#FFFFFF",
+    highlightColor: "#FACC15",
+    backgroundColor: "rgba(0, 0, 0, 0.75)",
+
+    fontSize: 54,
+    fontWeight: 600,
+    fontFamily: "Nunito, sans-serif",
+
+    paddingBottom: 65,
+  };
+
   
   // ======================================
   // CONFIGURACIÓN GENERAL DE HISTORIAS

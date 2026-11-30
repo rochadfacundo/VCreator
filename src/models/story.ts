@@ -131,6 +131,75 @@ export interface TitleCardConfig {
 export type StoryTitleCardConfig = Partial<TitleCardConfig>;
 
 // ======================================
+// CONFIGURACIÓN DE SUBTÍTULOS
+// ======================================
+
+/**
+ * Modos de visualización de subtítulos
+ * soportados por VideoCreator.
+ *
+ * classic: muestra todas las palabras con
+ * el color principal del texto.
+ *
+ * highlight: resalta únicamente la palabra
+ * que se está pronunciando.
+ *
+ * progressive: mantiene resaltadas las palabras
+ * pronunciadas hasta finalizar el bloque.
+ */
+export type SubtitleMode =
+  | "classic"
+  | "highlight"
+  | "progressive";
+
+/**
+ * Configuración completa de visualización
+ * de los subtítulos de una historia.
+ *
+ * Define tanto su comportamiento durante
+ * la narración como su apariencia visual.
+ */
+export interface SubtitleConfig {
+
+  /** Indica si los subtítulos están habilitados. */
+  enabled: boolean;
+
+  /** Modo de resaltado de las palabras. */
+  mode: SubtitleMode;
+
+  /** Color de las palabras sin resaltar. */
+  textColor: string;
+
+  /** Color de las palabras resaltadas. */
+  highlightColor: string;
+
+  /** Color de fondo del bloque de subtítulos. */
+  backgroundColor: string;
+
+  /** Tamaño de fuente expresado en píxeles. */
+  fontSize: number;
+
+  /** Grosor de la fuente tipográfica. */
+  fontWeight: number;
+
+  /** Familia tipográfica utilizada. */
+  fontFamily: string;
+
+  /** Distancia inferior respecto al video, en píxeles. */
+  paddingBottom: number;
+}
+
+/**
+ * Configuración particular de subtítulos
+ * definida en el archivo JSON de una historia.
+ *
+ * Permite sobrescribir únicamente los valores
+ * necesarios y conservar los valores generales
+ * para las propiedades restantes.
+ */
+export type StorySubtitleConfig = Partial<SubtitleConfig>;
+
+// ======================================
 // ESCENAS
 // ======================================
 
@@ -169,6 +238,9 @@ export interface StoryConfig {
 
   visual?: VisualConfig;
 
+  /** Configuración particular de los subtítulos. */
+  subtitles?: StorySubtitleConfig;
+
   intro?: StoryTitleCardConfig;
 
   outro?: StoryTitleCardConfig;
@@ -199,6 +271,9 @@ export interface Story {
 
   music?: MusicConfig;
   visual?: VisualConfig;
+  
+  /** Configuración resuelta de los subtítulos. */
+  subtitles: SubtitleConfig;
 
   intro?: TitleCardConfig;
   outro?: TitleCardConfig;
@@ -210,10 +285,70 @@ export interface Story {
 // SUBTÍTULOS
 // ======================================
 
-export interface Subtitle {
-  startMs: number;
-  endMs: number;
+// ======================================
+// SINCRONIZACIÓN TEMPORAL DE PALABRAS
+// ======================================
+
+/**
+ * Representa una palabra pronunciada durante
+ * la narración de una escena.
+ *
+ * Sus intervalos temporales se obtienen directamente
+ * de los eventos WordBoundary proporcionados por
+ * el servicio de síntesis de voz Edge TTS.
+ *
+ * Todos los tiempos son relativos al inicio
+ * del audio de la escena.
+ */
+export interface WordTiming {
+
+  /** Texto correspondiente a la palabra. */
   text: string;
+
+  /** Instante de inicio de pronunciación en milisegundos. */
+  startMs: number;
+
+  /** Instante de finalización de pronunciación en milisegundos. */
+  endMs: number;
+}
+
+// ======================================
+// SUBTÍTULOS
+// ======================================
+
+/**
+ * Representa un bloque de subtítulos que será
+ * mostrado durante la reproducción de una escena.
+ *
+ * Puede contener información temporal individual
+ * de sus palabras para permitir distintos modos
+ * de resaltado durante la narración.
+ */
+export interface Subtitle {
+
+  /** Instante de aparición del bloque en milisegundos. */
+  startMs: number;
+
+  /** Instante de desaparición del bloque en milisegundos. */
+  endMs: number;
+
+  /**
+   * Texto completo del bloque, incluyendo los signos
+   * de puntuación correspondientes a la narración.
+   */
+  text: string;
+
+  /**
+   * Palabras que componen el bloque y sus respectivos
+   * intervalos temporales.
+   *
+   * Permite sincronizar el resaltado individual
+   * y progresivo de las palabras con la narración.
+   *
+   * Se mantiene como propiedad opcional para garantizar
+   * la compatibilidad con los subtítulos anteriores.
+   */
+  words?: WordTiming[];
 }
 
 // ======================================

@@ -13,9 +13,7 @@ import {
     music: MusicConfig;
   };
   
-  export const BackgroundMusic = ({
-    music,
-  }: BackgroundMusicProps) => {
+  export const BackgroundMusic = ({  music, }: BackgroundMusicProps) => {
   
     const frame = useCurrentFrame();
     const { fps, durationInFrames } = useVideoConfig();
@@ -25,14 +23,10 @@ import {
     }
   
     // Duración de los desvanecimientos
-    const fadeInFrames = Math.round(
-      music.fadeInSeconds * fps
-    );
-  
-    const fadeOutFrames = Math.round(
-      music.fadeOutSeconds * fps
-    );
-  
+    const fadeInFrames = Math.round(music.fadeInSeconds * fps);
+
+    const fadeOutFrames = Math.round(music.fadeOutSeconds * fps);
+
     // Entrada gradual de la música
     const fadeIn = fadeInFrames > 0
       ? interpolate(
@@ -48,8 +42,7 @@ import {
   
     // Salida gradual de la música
     const fadeOut = fadeOutFrames > 0
-      ? interpolate(
-          frame,
+      ? interpolate(frame,
           [
             durationInFrames - 1 - fadeOutFrames,
             durationInFrames - 1,

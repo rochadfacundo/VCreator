@@ -230,16 +230,24 @@ export const MyComposition = ({
       {/* CAPA 5: SUBTÍTULOS */}
       {/* ====================================== */}
 
-      {story.scenes.map((scene) => (
-        <Sequence
-          key={`subtitles-${scene.id}`}
-          name={`Subtitles ${scene.id}`}
-          from={scene.startFrame}
-          durationInFrames={scene.durationInFrames}
-        >
-          <Subtitles subtitles={scene.subtitles} />
-        </Sequence>
-      ))}
+      {/* Cada secuencia utiliza tiempos relativos
+          al inicio de su escena, permitiendo sincronizar
+          las palabras con el audio correspondiente. */}
+
+      {story.subtitles.enabled &&
+        story.scenes.map((scene) => (
+          <Sequence
+            key={`subtitles-${scene.id}`}
+            name={`Subtitles ${scene.id}`}
+            from={scene.startFrame}
+            durationInFrames={scene.durationInFrames}
+          >
+            <Subtitles
+              subtitles={scene.subtitles}
+              config={story.subtitles}
+            />
+          </Sequence>
+        ))}
 
       {/* ====================================== */}
       {/* CAPA 6: PANTALLA DE CIERRE */}

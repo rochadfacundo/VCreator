@@ -7,6 +7,8 @@ import type {
   StoryMusicConfig,
   TitleCardConfig,
   StoryTitleCardConfig,
+  SubtitleConfig,
+  StorySubtitleConfig,
 } from "../models/story";
 
 import {
@@ -17,6 +19,7 @@ import {
   DEFAULT_MUSIC,
   DEFAULT_INTRO,
   DEFAULT_OUTRO,
+  DEFAULT_SUBTITLES,
 } from "../config/defaults";
 
 import { resolveVisualConfig } from "../utils/visualConfig";
@@ -134,6 +137,8 @@ export class StoryConfigService {
 
       visual: resolveVisualConfig(config.visual),
 
+      subtitles: this.resolveSubtitles(config.subtitles),
+
       intro: this.resolveTitleCard(
         config.intro,
         DEFAULT_INTRO,
@@ -147,6 +152,127 @@ export class StoryConfigService {
 
       scenes: config.scenes,
     };
+  }
+
+
+
+  // ======================================
+  // RESOLVER SUBTÍTULOS
+  // ======================================
+
+  /**
+   * Resuelve la configuración de subtítulos
+   * de una historia.
+   *
+   * Combina los valores predeterminados del
+   * sistema con las preferencias particulares
+   * definidas en el archivo JSON.
+   *
+   * Valida los modos de visualización y las
+   * propiedades visuales antes de iniciar
+   * el procesamiento audiovisual.
+   *
+   * @param config Configuración particular de subtítulos.
+   * @returns Configuración completa y validada.
+   * @throws Error Si alguna propiedad resulta inválida.
+   */
+  private resolveSubtitles(config?: StorySubtitleConfig): SubtitleConfig {
+
+    const resolved: SubtitleConfig = {
+      ...DEFAULT_SUBTITLES,
+      ...config,
+    };
+
+    // ======================================
+    // VALIDAR ESTADO
+    // ======================================
+
+    if (typeof resolved.enabled !== "boolean") {
+      throw new Error(
+        "Subtitle enabled must be a boolean"
+      );
+    }
+
+    // ======================================
+    // VALIDAR MODO DE VISUALIZACIÓN
+    // ======================================
+
+    const supportedModes = [
+      "classic",
+      "highlight",
+      "progressive",
+    ];
+
+    if (!supportedModes.includes(resolved.mode)) {
+      throw new Error(
+        `Unsupported subtitle mode: ${resolved.mode}`
+      );
+    }
+
+    // ======================================
+    // VALIDAR TAMAÑO DE FUENTE
+    // ======================================
+
+    if (
+      !Number.isFinite(resolved.fontSize) ||
+      resolved.fontSize <= 0
+    ) {
+      throw new Error(
+        "Subtitle font size must be greater than zero"
+      );
+    }
+
+    // ======================================
+    // VALIDAR GROSOR DE FUENTE
+    // ======================================
+
+    if (
+      !Number.isFinite(resolved.fontWeight) ||
+      resolved.fontWeight < 100 ||
+      resolved.fontWeight > 900
+    ) {
+      throw new Error(
+        "Subtitle font weight must be between 100 and 900"
+      );
+    }
+
+    // ======================================
+    // VALIDAR POSICIÓN VERTICAL
+    // ======================================
+
+    if (
+      !Number.isFinite(resolved.paddingBottom) ||
+      resolved.paddingBottom < 0
+    ) {
+      throw new Error(
+        "Subtitle bottom padding cannot be negative"
+      );
+    }
+
+    // ======================================
+    // VALIDAR PROPIEDADES VISUALES
+    // ======================================
+
+    const visualProperties = [
+      resolved.textColor,
+      resolved.highlightColor,
+      resolved.backgroundColor,
+      resolved.fontFamily,
+    ];
+
+    for (const property of visualProperties) {
+
+      if (
+        typeof property !== "string" ||
+        !property.trim()
+      ) {
+        throw new Error(
+          "Subtitle visual properties cannot be empty"
+        );
+      }
+    }
+
+    return resolved;
   }
 
   // ======================================

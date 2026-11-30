@@ -33,26 +33,22 @@ export const AnimatedImage = ({
   // ======================================
 
   const configuredEffect = visual?.effect ?? "auto";
-
   const configuredIntensity = visual?.intensity ?? 0.10;
 
   const intensity = Number.isFinite(configuredIntensity)
     ? Math.max(0, Math.min(0.30, configuredIntensity))
     : 0.10;
 
-  const effect: VisualEffect =
-    configuredEffect === "auto"
-      ? sceneId % 2 !== 0
+  const effect: VisualEffect = configuredEffect === "auto" ? sceneId % 2 !== 0
         ? "zoom-in"
         : "zoom-out"
-      : configuredEffect;
+            : configuredEffect;
 
   // ======================================
   // 2. PROGRESO DE LA ANIMACIÓN
   // ======================================
 
-  const progress = interpolate(
-    frame,
+  const progress = interpolate(frame,
     [0, Math.max(1, durationInFrames - 1)],
     [0, 1],
     {
@@ -79,47 +75,32 @@ export const AnimatedImage = ({
   switch (effect) {
 
     case "zoom-in":
-
       scale = 1 + intensity * progress;
-
       break;
 
     case "zoom-out":
-
       scale = 1 + intensity * (1 - progress);
 
       break;
 
     case "pan-left":
-
       scale = 1 + intensity;
-
       translateX = maxOffset * (1 - 2 * progress);
-
       break;
 
     case "pan-right":
-
       scale = 1 + intensity;
-
       translateX = maxOffset * (2 * progress - 1);
-
       break;
 
     case "pan-up":
-
       scale = 1 + intensity;
-
       translateY = maxOffset * (1 - 2 * progress);
-
       break;
 
     case "pan-down":
-
       scale = 1 + intensity;
-
       translateY = maxOffset * (2 * progress - 1);
-
       break;
 
     case "none":

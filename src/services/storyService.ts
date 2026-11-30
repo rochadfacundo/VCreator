@@ -2,7 +2,6 @@ import path from "node:path";
 
 import { StoryConfigService } from "./storyConfigService";
 import { AudioService } from "./audioService";
-import { SubtitleService } from "./substitleService";
 
 import {
   getTitleCardDurationInFrames,
@@ -12,6 +11,7 @@ import type {
   PreparedStory,
   PreparedScene,
 } from "../models/story";
+import { SubtitleService } from "./subtitleService";
 
 // ======================================
 // SERVICIO DE PROCESAMIENTO DE HISTORIAS
@@ -81,8 +81,13 @@ export class StoryService {
         durationInSeconds * fps
       );
 
-      const subtitles =
-        await this.subtitleService.getSubtitles(audioPath);
+      // Generar los bloques de subtítulos utilizando
+      // los metadatos temporales, el texto original
+      // y la duración real del audio de la escena.
+      //
+      // Estos recursos permiten sincronizar el resaltado
+      // progresivo de las palabras con la narración.
+      const subtitles = await this.subtitleService.getSubtitles(audioPath, scene.text, durationInSeconds);
 
       scenes.push({
         ...scene,

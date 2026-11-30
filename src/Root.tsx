@@ -4,30 +4,70 @@ import { MyComposition } from "./Composition";
 
 import type { PreparedStory } from "./models/story";
 
+import {
+  DEFAULT_LANGUAGE,
+  DEFAULT_FORMAT,
+  DEFAULT_VIDEO_FORMATS,
+  DEFAULT_NARRATOR,
+  DEFAULT_SUBTITLES,
+} from "./config/defaults";
+
 import "./styles/fonts.css";
 
+// ======================================
+// HISTORIA PREDETERMINADA
+// ======================================
+
+/**
+ * Historia inicial utilizada por Remotion Studio.
+ *
+ * Permite registrar la composición sin necesidad
+ * de cargar previamente una historia procesada.
+ *
+ * Utiliza los valores generales de VideoCreator
+ * para evitar duplicar configuraciones y mantener
+ * una única fuente de configuración predeterminada.
+ */
 const defaultStory: PreparedStory = {
+
   id: "default",
+
   title: "VideoCreator",
-  language: "en-US",
+
+  language: DEFAULT_LANGUAGE,
+
+  format: DEFAULT_FORMAT,
 
   video: {
-    width: 1920,
-    height: 1080,
-    fps: 30,
+    ...DEFAULT_VIDEO_FORMATS[DEFAULT_FORMAT],
   },
 
   narrator: {
-    voice: "en-US-ChristopherNeural",
-    rate: "-10%",
-    pitch: "-10Hz",
+    ...DEFAULT_NARRATOR,
+  },
+
+  subtitles: {
+    ...DEFAULT_SUBTITLES,
   },
 
   scenes: [],
 
-  totalDurationInFrames: 30,
+  totalDurationInFrames:
+    DEFAULT_VIDEO_FORMATS[DEFAULT_FORMAT].fps,
 };
 
+// ======================================
+// REGISTRO DE COMPOSICIONES
+// ======================================
+
+/**
+ * Componente raíz de Remotion.
+ *
+ * Registra la composición principal de VideoCreator
+ * y permite adaptar dinámicamente sus dimensiones,
+ * duración y frecuencia de fotogramas según la
+ * historia que se desea renderizar.
+ */
 export const RemotionRoot = () => {
 
   return (
@@ -43,8 +83,12 @@ export const RemotionRoot = () => {
       }}
       calculateMetadata={({ props }) => {
 
+        // Obtener la historia proporcionada
+        // durante la previsualización o renderizado.
         const currentStory = props.story;
 
+        // Adaptar las propiedades de la composición
+        // a la configuración real de la historia.
         return {
           durationInFrames:
             currentStory.totalDurationInFrames,
