@@ -1,3 +1,4 @@
+
 import type { WordTiming } from "../models/story";
 
 // ======================================
@@ -5,12 +6,15 @@ import type { WordTiming } from "../models/story";
 // ======================================
 
 /**
- * Responsable de alinear las palabras proporcionadas
- * por Edge TTS con el texto original de una narración.
+ * Responsable de alinear las unidades textuales
+ * proporcionadas por Edge TTS con el texto original
+ * de una narración.
  *
- * Recupera los signos de puntuación y las mayúsculas
- * originales sin modificar los intervalos temporales
- * obtenidos durante la síntesis de voz.
+ * Contempla intervalos temporales que contienen
+ * una o varias palabras consecutivas.
+ *
+ * Recupera la puntuación y las mayúsculas originales
+ * sin modificar los tiempos de pronunciación.
  *
  * Este servicio no genera audio, no agrupa subtítulos
  * ni estima tiempos de pronunciación.
@@ -22,22 +26,18 @@ export class WordAlignmentService {
   // ======================================
 
   /**
-   * Reconstruye las palabras originales de la narración
+   * Reconstruye el texto original de la narración
    * utilizando los intervalos temporales de Edge TTS.
    *
-   * La correspondencia se establece secuencialmente,
-   * respetando el orden original de las palabras.
-   *
-   * Si no existe una correspondencia válida, se
-   * interrumpe el procesamiento para evitar generar
-   * subtítulos incorrectamente sincronizados.
+   * Cada intervalo puede corresponder a una o varias
+   * palabras consecutivas del texto original.
    *
    * @param text Texto original de la narración.
-   * @param timings Intervalos temporales proporcionados
-   * por el servicio de síntesis de voz.
-   * @returns Palabras originales con sus respectivos
-   * signos de puntuación e intervalos temporales.
-   * @throws Error Si las palabras no pueden alinearse.
+   * @param timings Intervalos temporales de Edge TTS.
+   * @returns Unidades textuales alineadas con sus
+   * respectivos intervalos temporales originales.
+   * @throws Error Si no existe una correspondencia
+   * léxica válida o quedan palabras sin procesar.
    */
   public align(
     text: string,
@@ -46,44 +46,76 @@ export class WordAlignmentService {
 
     const originalWords = this.tokenize(text);
 
-    if (originalWords.length !== timings.length) {
-      throw new Error(
-        `Word count mismatch: expected ${
-          originalWords.length
-        }, received ${timings.length}`
+    const alignedWords: WordTiming[] = [];
+
+    let originalIndex = 0;
+
+    for (const timing of timings) {
+
+      // Edge TTS puede agrupar varias palabras
+      // dentro de un mismo intervalo temporal.
+      const timingWords = this.tokenize(timing.text);
+
+      const originalGroup = originalWords.slice(
+        originalIndex,
+        originalIndex + timingWords.length
       );
-    }
 
-    return originalWords.map((originalWord, index) => {
-
-      const timing = timings[index];
-
-      const normalizedOriginal =
-        this.normalize(originalWord);
-
-      const normalizedTiming =
-        this.normalize(timing.text);
-
-      // La comparación normalizada permite recuperar
-      // la puntuación sin alterar la identidad léxica.
-      if (
-        !normalizedOriginal ||
-        normalizedOriginal !== normalizedTiming
-      ) {
+      if (originalGroup.length !== timingWords.length) {
         throw new Error(
-          `Word alignment mismatch at position ${index + 1}: ` +
-          `expected "${originalWord}", ` +
-          `received "${timing.text}"`
+          `Insufficient original words at position ${
+            originalIndex + 1
+          }: received "${timing.text}"`
         );
       }
 
-      // Conservar los intervalos temporales originales
-      // y recuperar únicamente la representación textual.
-      return {
+      // Validar individualmente las palabras que
+      // componen el intervalo temporal.
+      for (let index = 0; index < timingWords.length; index++) {
+
+        const originalWord = originalGroup[index];
+        const timingWord = timingWords[index];
+
+        const normalizedOriginal =
+          this.normalize(originalWord);
+
+        const normalizedTiming =
+          this.normalize(timingWord);
+
+        if (
+          !normalizedOriginal ||
+          normalizedOriginal !== normalizedTiming
+        ) {
+          throw new Error(
+            `Word alignment mismatch at position ${
+              originalIndex + index + 1
+            }: expected "${originalWord}", ` +
+            `received "${timingWord}"`
+          );
+        }
+      }
+
+      // Conservar el intervalo temporal completo
+      // y recuperar la representación textual original.
+      alignedWords.push({
         ...timing,
-        text: originalWord,
-      };
-    });
+        text: originalGroup.join(" "),
+      });
+
+      originalIndex += timingWords.length;
+    }
+
+    // Verificar que la narración haya sido procesada
+    // completamente, sin omitir palabras originales.
+    if (originalIndex !== originalWords.length) {
+      throw new Error(
+        `Incomplete word alignment: processed ${
+          originalIndex
+        } of ${originalWords.length} words`
+      );
+    }
+
+    return alignedWords;
   }
 
   // ======================================
@@ -91,14 +123,11 @@ export class WordAlignmentService {
   // ======================================
 
   /**
-   * Divide la narración en unidades textuales,
+   * Divide un texto en unidades separadas por espacios,
    * conservando sus signos de puntuación.
    *
-   * Los espacios consecutivos y saltos de línea
-   * se consideran separadores entre palabras.
-   *
-   * @param text Texto original de la narración.
-   * @returns Colección ordenada de palabras originales.
+   * @param text Texto que será dividido.
+   * @returns Colección ordenada de palabras.
    * @throws Error Si el texto está vacío.
    */
   private tokenize(text: string): string[] {
@@ -121,15 +150,11 @@ export class WordAlignmentService {
   /**
    * Genera una representación comparable de una palabra.
    *
-   * Normaliza las diferencias entre mayúsculas,
-   * minúsculas y variantes tipográficas de apóstrofes.
+   * Normaliza mayúsculas, minúsculas y variantes
+   * tipográficas de apóstrofes.
    *
    * Elimina los signos de puntuación externos,
-   * conservando los caracteres internos de la palabra,
-   * como los apóstrofes de las contracciones inglesas.
-   *
-   * La normalización se utiliza exclusivamente para
-   * comparar palabras y no modifica el texto mostrado.
+   * conservando los caracteres internos.
    *
    * @param word Palabra que será normalizada.
    * @returns Representación léxica comparable.
