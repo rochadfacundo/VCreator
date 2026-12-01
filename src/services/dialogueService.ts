@@ -6,6 +6,8 @@ import type {
   import type {
     NarratorConfig,
   } from "../models/story";
+
+  import { EmotionService } from "./emotionService";
   
   import { CharacterService } from "./characterService";
   
@@ -18,63 +20,88 @@ import type {
    */
   export class DialogueService {
   
-    private readonly characterService =
-      new CharacterService();
+    private readonly characterService = new CharacterService();
+
+
+    private readonly emotionService =  new EmotionService();
   
-    /**
+        /**
      * Resuelve las intervenciones de una escena,
      * conservando su orden original.
+     *
+     * Determina la voz, emoción, identidad visual
+     * y ruta de audio de cada intervención.
      *
      * @param dialogues Intervenciones de la escena.
      * @param narrator Configuración del narrador.
      * @param baseAudio Ruta base del audio de la escena.
      * @returns Colección de intervenciones resueltas.
      */
-    public resolveDialogues(dialogues: Dialogue[], narrator: NarratorConfig, baseAudio: string): ResolvedDialogue[] {
-  
-        if (!Array.isArray(dialogues) || dialogues.length === 0) {
-          throw new Error(
-            "Scene dialogues cannot be empty"
-          );
-        }
-  
-        return dialogues.map((dialogue, index) => {
-  
-          // Validar la configuración de la intervención.
-          this.validateDialogue(dialogue);
-  
-          // Recuperar la identidad visual del personaje.
-          const character =
-            dialogue.speaker === "narrator"
-              ? undefined
-              : this.characterService.getCharacter(
-                  dialogue.speaker
+        public resolveDialogues(
+            dialogues: Dialogue[],
+            narrator: NarratorConfig,
+            baseAudio: string
+          ): ResolvedDialogue[] {
+      
+            if (
+              !Array.isArray(dialogues) ||
+              dialogues.length === 0
+            ) {
+              throw new Error(
+                "Scene dialogues cannot be empty"
+              );
+            }
+      
+            return dialogues.map((dialogue, index) => {
+      
+              this.validateDialogue(dialogue);
+      
+              // Recuperar la identidad visual del personaje.
+              const character =
+                dialogue.speaker === "narrator"
+                  ? undefined
+                  : this.characterService.getCharacter(
+                      dialogue.speaker
+                    );
+      
+              // Resolver la configuración original de voz.
+              const baseVoice = this.resolveVoice(
+                dialogue.speaker,
+                narrator
+              );
+      
+              // Utilizar la emoción neutral por defecto.
+              const emotion =
+                dialogue.emotion ?? "neutral";
+      
+              // Aplicar la emoción sin modificar
+              // la configuración original del personaje.
+              const voice =
+                this.emotionService.applyEmotion(
+                  baseVoice,
+                  emotion
                 );
-  
-          return {
-            ...dialogue,
-  
-            voice: this.resolveVoice(
-              dialogue.speaker,
-              narrator
-            ),
-  
-            audio: this.resolveAudioPath(
-              baseAudio,
-              index + 1
-            ),
-  
-            // El narrador no requiere un nombre visible.
-            speakerName: character?.name,
-  
-            // Priorizar el color particular de la intervención
-            // sobre el color general del personaje.
-            highlightColor:
-              dialogue.highlightColor ??
-              character?.highlightColor,
-          };
-        });
-      }
+      
+              return {
+                ...dialogue,
+      
+                emotion,
+      
+                voice,
+      
+                audio: this.resolveAudioPath(
+                  baseAudio,
+                  index + 1
+                ),
+      
+                speakerName: character?.name,
+      
+                highlightColor:
+                  dialogue.highlightColor ??
+                  character?.highlightColor,
+              };
+            });
+          }
   
     /**
      * Obtiene la configuración de voz correspondiente
@@ -159,15 +186,16 @@ import type {
         );
         }
 
-      this.validatePause(
-        dialogue.pauseBefore,
-        "pauseBefore"
-      );
+
+    // Validar que la emoción solicitada exista
+      // dentro del catálogo general del sistema.
+      if (dialogue.emotion !== undefined && !this.emotionService.hasEmotion(dialogue.emotion)) {
+        throw new Error(`Unknown dialogue emotion: ${dialogue.emotion}`);
+      }
+
+      this.validatePause(dialogue.pauseBefore,"pauseBefore");
   
-      this.validatePause(
-        dialogue.pauseAfter,
-        "pauseAfter"
-      );
+      this.validatePause(dialogue.pauseAfter,"pauseAfter");
     }
   
     /**

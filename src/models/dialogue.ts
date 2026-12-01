@@ -1,5 +1,5 @@
 import type { NarratorConfig } from "./story";
-
+import type { Emotion } from "./emotion";
 /**
  * Representa una intervención verbal dentro
  * de una escena de VideoCreator.
@@ -28,6 +28,14 @@ export interface Dialogue {
    * cuando su vestimenta cambia dentro de una historia.
    */
    highlightColor?: string;
+
+/**
+   * Emoción utilizada durante la intervención.
+   *
+   * Cuando no se especifica, se conserva la
+   * configuración habitual de la voz del personaje.
+   */
+  emotion?: Emotion;
 }
 
 /**
