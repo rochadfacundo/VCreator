@@ -56,40 +56,35 @@ import type {
     // ======================================
   
     kidTin: {
-      name: "Tin",
-  
-      voice: {
-        voice: "en-US-AnaNeural",
-        rate: "-5%",
-        pitch: "+0Hz",
+        name: "Tin",
+        voice: {
+          voice: "en-US-MichelleNeural",
+          rate: "-5%",
+          pitch: "+20Hz",
+        },
+        highlightColor: "#60A5FA",
+      },
+    
+      kidFax: {
+        name: "Fax",
+        voice: {
+          voice: "en-US-SteffanNeural",
+          rate: "+5%",
+          pitch: "+65Hz",
+        },
+        highlightColor: "#FB923C",
+      },
+    
+      kidNick: {
+        name: "Nick",
+        voice: {
+          voice: "en-US-SteffanNeural",
+          rate: "+5%",
+          pitch: "+50Hz",
+        },
+        highlightColor: "#4ADE80",
       },
   
-      highlightColor: "#60A5FA",
-    },
-  
-    kidFax: {
-      name: "Fax",
-  
-      voice: {
-        voice: "en-US-EricNeural",
-        rate: "+0%",
-        pitch: "+35Hz",
-      },
-  
-      highlightColor: "#FB923C",
-    },
-  
-    kidNick: {
-      name: "Nick",
-  
-      voice: {
-        voice: "en-US-SteffanNeural",
-        rate: "+5%",
-        pitch: "+40Hz",
-      },
-  
-      highlightColor: "#4ADE80",
-    },
   
     // ======================================
     // PERSONAJES SECUNDARIOS

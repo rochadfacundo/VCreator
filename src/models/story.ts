@@ -1,3 +1,9 @@
+import type {
+  Dialogue,
+  ResolvedDialogue,
+  PreparedDialogue,
+} from "./dialogue";
+
 // ======================================
 // CONFIGURACIÓN DEL NARRADOR Y VIDEO
 // ======================================
@@ -187,6 +193,14 @@ export interface SubtitleConfig {
 
   /** Distancia inferior respecto al video, en píxeles. */
   paddingBottom: number;
+
+  /**
+   * Indica si debe mostrarse el nombre del personaje
+   * encima del bloque de subtítulos.
+   *
+   * Habilitado por defecto.
+   */
+  showSpeakerName?: boolean;
 }
 
 /**
@@ -203,12 +217,53 @@ export type StorySubtitleConfig = Partial<SubtitleConfig>;
 // ESCENAS
 // ======================================
 
-export interface Scene {
+// ======================================
+// ESCENAS
+// ======================================
+
+/**
+ * Configuración original de una escena.
+ *
+ * Admite una narración tradicional mediante text
+ * o múltiples intervenciones mediante dialogues.
+ *
+ * Ambos formatos son mutuamente excluyentes.
+ */
+export interface SceneConfig {
+
+  /** Identificador de la escena. */
   id: number;
+
+  /** Ruta relativa de la imagen. */
   image: string;
+
+  /** Ruta base de los recursos de audio. */
   audio: string;
-  text: string;
+
+  /** Texto de una narración tradicional. */
+  text?: string;
+
+  /** Intervenciones verbales de los personajes. */
+  dialogues?: Dialogue[];
+
+  /** Configuración visual particular. */
   visual?: VisualConfig;
+}
+
+/**
+ * Escena con su configuración verbal resuelta.
+ *
+ * Conserva el formato tradicional de narración
+ * e incorpora las intervenciones con sus voces
+ * y rutas de audio correspondientes.
+ */
+export interface Scene extends SceneConfig {
+
+  /** Texto de la narración tradicional. */
+  text: string;
+
+  /** Intervenciones con sus configuraciones resueltas. */
+  dialogues?: ResolvedDialogue[];
 }
 
 // ======================================
@@ -245,7 +300,7 @@ export interface StoryConfig {
 
   outro?: StoryTitleCardConfig;
 
-  scenes: Scene[];
+  scenes: SceneConfig[];
 }
 
 // ======================================
@@ -349,6 +404,15 @@ export interface Subtitle {
    * la compatibilidad con los subtítulos anteriores.
    */
   words?: WordTiming[];
+
+    /** Identificador del personaje que está hablando. */
+    speaker?: string;
+
+    /** Nombre visible del personaje. */
+    speakerName?: string;
+  
+    /** Color particular de resaltado del bloque. */
+    highlightColor?: string;
 }
 
 // ======================================
@@ -356,14 +420,28 @@ export interface Subtitle {
 // ======================================
 
 /**
- * Escena con su información temporal y subtítulos
- * calculados a partir del audio generado.
+ * Escena completamente procesada para su
+ * reproducción mediante Remotion.
+ *
+ * Contiene las duraciones, posiciones temporales,
+ * intervenciones verbales y subtítulos sincronizados.
  */
 export interface PreparedScene extends Scene {
+
+  /** Duración total de la escena en segundos. */
   durationInSeconds: number;
+
+  /** Duración total expresada en fotogramas. */
   durationInFrames: number;
+
+  /** Fotograma de inicio dentro de la historia. */
   startFrame: number;
+
+  /** Subtítulos sincronizados con la escena. */
   subtitles: Subtitle[];
+
+  /** Intervenciones con sus posiciones temporales. */
+  dialogues?: PreparedDialogue[];
 }
 
 /**

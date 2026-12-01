@@ -197,10 +197,33 @@ export const MyComposition = ({
       })}
 
       {/* ====================================== */}
-      {/* CAPA 3: NARRACIÓN */}
+      {/* CAPA 3: NARRACIÓN Y DIÁLOGOS */}
       {/* ====================================== */}
 
-      {story.scenes.map((scene) => (
+      {story.scenes.map((scene) => {
+
+      // Escenas con múltiples intervenciones verbales.
+      // Cada audio se reproduce de manera independiente,
+      // respetando su posición temporal dentro de la escena.
+      if (scene.dialogues !== undefined) {
+
+        return scene.dialogues.map((dialogue, index) => (
+
+          <Sequence
+            key={`audio-${scene.id}-dialogue-${index + 1}`}
+            name={`Scene ${scene.id} | ${dialogue.speaker}`}
+            from={scene.startFrame + dialogue.startFrame}
+            durationInFrames={dialogue.durationInFrames}
+          >
+            <Audio src={staticFile(dialogue.audio)} />
+          </Sequence>
+
+        ));
+      }
+
+      // Narración tradicional.
+      // Conserva el comportamiento de las historias anteriores.
+      return (
         <Sequence
           key={`audio-${scene.id}`}
           name={`Audio ${scene.id}`}
@@ -209,7 +232,9 @@ export const MyComposition = ({
         >
           <Audio src={staticFile(scene.audio)} />
         </Sequence>
-      ))}
+      );
+
+      })}
 
       {/* ====================================== */}
       {/* CAPA 4: FUNDIDO HACIA EL OUTRO */}

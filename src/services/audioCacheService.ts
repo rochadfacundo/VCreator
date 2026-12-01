@@ -11,9 +11,10 @@ import {
 import path from "node:path";
 
 import type {
-  Scene,
   NarratorConfig,
 } from "../models/story";
+
+
 import { WordTimingService } from "./wordTimingService";
 
 // ======================================
@@ -61,35 +62,38 @@ export class AudioCacheService {
 
   /**
    * Genera una huella digital de la configuración
-   * utilizada para sintetizar una escena.
+   * utilizada para sintetizar una intervención verbal.
+   *
+   * Admite tanto narraciones tradicionales como
+   * diálogos individuales de los personajes.
    *
    * Cualquier modificación del texto, voz, velocidad,
    * tono o versión del generador produce un nuevo hash.
    *
-   * Los cambios visuales y musicales no invalidan
-   * el audio, ya que no afectan su generación.
+   * Las modificaciones visuales, musicales y temporales
+   * no invalidan el audio, ya que no afectan su síntesis.
    *
-   * @param scene Escena que será narrada.
-   * @param narrator Configuración del narrador.
+   * @param content Contenido textual que será sintetizado.
+   * @param voice Configuración de la voz.
    * @returns Hash SHA-256 de la configuración.
    */
   public generateHash(
-    scene: Scene,
-    narrator: NarratorConfig
+    content: { text: string },
+    voice: NarratorConfig
   ): string {
 
-    const content = JSON.stringify({
+    const serializedContent = JSON.stringify({
       version: this.cacheVersion,
       provider: "edge-tts",
       boundary: "WordBoundary",
-      text: scene.text,
-      voice: narrator.voice,
-      rate: narrator.rate,
-      pitch: narrator.pitch,
+      text: content.text,
+      voice: voice.voice,
+      rate: voice.rate,
+      pitch: voice.pitch,
     });
 
     return createHash("sha256")
-      .update(content)
+      .update(serializedContent)
       .digest("hex");
   }
 

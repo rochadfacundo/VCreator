@@ -11,6 +11,14 @@ import type {
   StorySubtitleConfig,
 } from "../models/story";
 
+import type {
+  Scene,
+  SceneConfig,
+  NarratorConfig,
+} from "../models/story";
+
+import { DialogueService } from "./dialogueService";
+
 import {
   DEFAULT_LANGUAGE,
   DEFAULT_FORMAT,
@@ -36,9 +44,15 @@ import { resolveVisualConfig } from "../utils/visualConfig";
  */
 export class StoryConfigService {
 
+
+  /** Servicio responsable de resolver las intervenciones verbales. */
+  private readonly dialogueService = new DialogueService();
+
   // ======================================
   // CARGAR HISTORIA
   // ======================================
+
+  
 
   /**
    * Lee una historia desde un archivo JSON y
@@ -113,6 +127,13 @@ export class StoryConfigService {
       );
     }
 
+    // Resolver la configuración del narrador antes
+    // de procesar las intervenciones de las escenas.
+    const narrator: NarratorConfig = {
+      ...DEFAULT_NARRATOR,
+      ...config.narrator,
+    };
+
     return {
       id: config.id,
 
@@ -128,10 +149,7 @@ export class StoryConfigService {
         ...config.video,
       },
 
-      narrator: {
-        ...DEFAULT_NARRATOR,
-        ...config.narrator,
-      },
+      narrator,
 
       music: this.resolveMusic(config.music),
 
@@ -150,7 +168,110 @@ export class StoryConfigService {
         DEFAULT_OUTRO
       ),
 
-      scenes: config.scenes,
+      scenes: config.scenes.map(scene => this.resolveScene(scene, narrator)),
+    };
+  }
+
+  // ======================================
+  // RESOLVER ESCENAS
+  // ======================================
+
+  /**
+   * Resuelve la configuración verbal de una escena.
+   *
+   * Admite tanto narraciones tradicionales como
+   * conversaciones entre múltiples personajes.
+   *
+   * Los formatos son mutuamente excluyentes para
+   * evitar ambigüedades durante la generación de audio.
+   *
+   * @param scene Configuración original de la escena.
+   * @param narrator Configuración resuelta del narrador.
+   * @returns Escena con su configuración verbal resuelta.
+   * @throws Error Si la configuración resulta inválida.
+   */
+  private resolveScene(scene: SceneConfig, narrator: NarratorConfig): Scene {
+
+    // ======================================
+    // VALIDAR RECURSOS
+    // ======================================
+
+    if (
+      typeof scene.image !== "string" ||
+      !scene.image.trim()
+    ) {
+      throw new Error(
+        `Scene ${scene.id}: image is required`
+      );
+    }
+
+    if (
+      typeof scene.audio !== "string" ||
+      !scene.audio.trim() ||
+      !/\.mp3$/i.test(scene.audio)
+    ) {
+      throw new Error(
+        `Scene ${scene.id}: valid MP3 audio path is required`
+      );
+    }
+
+    // ======================================
+    // IDENTIFICAR FORMATO VERBAL
+    // ======================================
+
+    const hasText =
+      typeof scene.text === "string" &&
+      scene.text.trim().length > 0;
+
+    const hasDialogues =
+      scene.dialogues !== undefined;
+
+    if (hasText && hasDialogues) {
+      throw new Error(
+        `Scene ${scene.id}: text and dialogues cannot coexist`
+      );
+    }
+
+    if (!hasText && !hasDialogues) {
+      throw new Error(
+        `Scene ${scene.id}: text or dialogues are required`
+      );
+    }
+
+    // ======================================
+    // ESCENA CON DIÁLOGOS
+    // ======================================
+
+    if (scene.dialogues !== undefined) {
+
+      const dialogues =
+        this.dialogueService.resolveDialogues(
+          scene.dialogues,
+          narrator,
+          scene.audio
+        );
+
+      return {
+        ...scene,
+
+        // Mantener una representación textual completa
+        // de la escena para consultas y compatibilidad.
+        text: dialogues
+          .map(dialogue => dialogue.text)
+          .join(" "),
+
+        dialogues,
+      };
+    }
+
+    // ======================================
+    // NARRACIÓN TRADICIONAL
+    // ======================================
+
+    return {
+      ...scene,
+      text: scene.text!,
+      dialogues: undefined,
     };
   }
 

@@ -144,6 +144,23 @@ export const Subtitles = ({
 
   const words = activeSubtitle.words;
 
+    // Resolver la configuración visual del bloque activo.
+  // Los subtítulos tradicionales conservan el color
+  // general configurado para la historia.
+  const activeConfig: SubtitleConfig = {
+    ...config,
+
+    highlightColor:
+      activeSubtitle.highlightColor ??
+      config.highlightColor,
+  };
+
+  // Mostrar el nombre únicamente cuando corresponde
+  // a un personaje y la configuración lo permite.
+  const showSpeakerName =  config.showSpeakerName !== false &&
+    activeSubtitle.speaker !== "narrator" &&
+    Boolean(activeSubtitle.speakerName);
+
   // Utilizar el texto completo cuando el modo
   // es clásico o no existen tiempos individuales.
   const useWordHighlight =
@@ -177,6 +194,24 @@ export const Subtitles = ({
           lineHeight: 1.3,
         }}
       >
+
+                {/* ====================================== */}
+        {/* IDENTIFICACIÓN DEL PERSONAJE */}
+        {/* ====================================== */}
+
+        {showSpeakerName && (
+          <div
+            style={{
+              color: activeConfig.highlightColor,
+              fontSize: config.fontSize * 0.75,
+              fontWeight: 700,
+              marginBottom: 6,
+              lineHeight: 1.2,
+            }}
+          >
+            {activeSubtitle.speakerName}:
+          </div>
+        )}
         {useWordHighlight && words
           ? words.map((word, index) => (
 
@@ -186,7 +221,7 @@ export const Subtitles = ({
                   color: getWordColor(
                     word,
                     currentMs,
-                    config
+                    activeConfig
                   ),
                 }}
               >
