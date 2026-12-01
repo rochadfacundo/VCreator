@@ -36,6 +36,15 @@ async function runCommand(command: string, args: string[]): Promise<void> {
   });
 }
 
+/**
+ * Valida la existencia de los recursos audiovisuales
+ * requeridos por la historia.
+ *
+ * Permite detectar archivos faltantes antes de iniciar
+ * la generación de audios y el renderizado del video.
+ *
+ * @param story Historia con su configuración resuelta.
+ */
 async function validateResources(
   story: Story
 ): Promise<void> {
@@ -45,6 +54,14 @@ async function validateResources(
   if (story.scenes.length === 0) {
     throw new Error("The story has no scenes");
   }
+
+  // Evitar validar varias veces un mismo efecto
+  // cuando se reutiliza dentro de la historia.
+  const soundEffectFiles = new Set<string>();
+
+  // ======================================
+  // VALIDAR ESCENAS
+  // ======================================
 
   for (const scene of story.scenes) {
 
@@ -56,7 +73,26 @@ async function validateResources(
     await access(imagePath);
 
     console.log(`Image OK: ${scene.image}`);
+
+    // Efectos generales de la escena.
+    for (const effect of scene.soundEffects ?? []) {
+
+      soundEffectFiles.add(effect.file);
+    }
+
+    // Efectos asociados a los diálogos.
+    for (const dialogue of scene.dialogues ?? []) {
+
+      for (const effect of dialogue.soundEffects ?? []) {
+
+        soundEffectFiles.add(effect.file);
+      }
+    }
   }
+
+  // ======================================
+  // VALIDAR MÚSICA DE FONDO
+  // ======================================
 
   if (story.music?.enabled) {
 
@@ -69,6 +105,35 @@ async function validateResources(
 
     console.log(`Music OK: ${story.music.file}`);
   }
+
+  // ======================================
+  // VALIDAR EFECTOS SONOROS
+  // ======================================
+
+  for (const file of soundEffectFiles) {
+
+    const soundEffectPath = path.join(
+      "public",
+      file
+    );
+
+    try {
+
+      await access(soundEffectPath);
+
+    } catch {
+
+      throw new Error(
+        `Sound effect file not found: ${file}`
+      );
+    }
+
+    console.log(`SFX OK: ${file}`);
+  }
+
+  console.log(
+    `Unique sound effects: ${soundEffectFiles.size}`
+  );
 }
 
 async function main(): Promise<void> {

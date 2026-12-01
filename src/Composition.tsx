@@ -10,6 +10,8 @@ import {
   DEFAULT_OUTRO_TRANSITION_SECONDS,
 } from "./config/defaults";
 
+import { SoundEffects } from "./components/SoundEffects";
+
 import { Audio } from "@remotion/media";
 
 import type { PreparedStory } from "./models/story";
@@ -295,6 +297,21 @@ export const MyComposition = ({
       {story.music && (
         <BackgroundMusic music={story.music} />
       )}
+
+      {/* ====================================== */}
+      {/* CAPA 8: EFECTOS SONOROS (SFX) */}
+      {/* ====================================== */}
+
+      {story.scenes.map(scene => (
+
+        <SoundEffects
+          key={`sfx-scene-${scene.id}`}
+          sceneId={scene.id}
+          sceneStartFrame={scene.startFrame}
+          effects={scene.soundEffects ?? []}
+        />
+
+      ))}
 
     </AbsoluteFill>
   );

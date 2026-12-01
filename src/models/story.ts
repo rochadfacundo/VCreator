@@ -4,6 +4,12 @@ import type {
   PreparedDialogue,
 } from "./dialogue";
 
+import type {
+  SoundEffectConfig,
+  ResolvedSoundEffect,
+  PreparedSoundEffect,
+} from "./soundEffect";
+
 // ======================================
 // CONFIGURACIÓN DEL NARRADOR Y VIDEO
 // ======================================
@@ -248,6 +254,9 @@ export interface SceneConfig {
 
   /** Configuración visual particular. */
   visual?: VisualConfig;
+
+  /** Efectos sonoros asociados directamente a la escena. */
+  soundEffects?: SoundEffectConfig[];
 }
 
 /**
@@ -264,6 +273,9 @@ export interface Scene extends SceneConfig {
 
   /** Intervenciones con sus configuraciones resueltas. */
   dialogues?: ResolvedDialogue[];
+
+  /** Efectos sonoros con sus configuraciones resueltas. */
+  soundEffects?: ResolvedSoundEffect[];
 }
 
 // ======================================
@@ -442,6 +454,14 @@ export interface PreparedScene extends Scene {
 
   /** Intervenciones con sus posiciones temporales. */
   dialogues?: PreparedDialogue[];
+
+  /**
+   * Efectos sonoros preparados para su reproducción.
+   *
+   * Incluye tanto los efectos propios de la escena
+   * como los asociados a sus intervenciones verbales.
+   */
+  soundEffects?: PreparedSoundEffect[];
 }
 
 /**

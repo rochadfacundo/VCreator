@@ -9,6 +9,9 @@ import {
 } from "../utils/titleCardConfig";
 
 import type {
+  PreparedSoundEffect,
+} from "../models/soundEffect";
+import type {
   Scene,
   PreparedStory,
   PreparedScene,
@@ -18,6 +21,7 @@ import type {
 import type {
   PreparedDialogue,
 } from "../models/dialogue";
+import { SoundEffectService } from "./soundEffectService";
 
 // ======================================
 // SERVICIO DE PROCESAMIENTO DE HISTORIAS
@@ -36,14 +40,13 @@ import type {
  */
 export class StoryService {
 
-  private readonly storyConfigService =
-    new StoryConfigService();
+  private readonly storyConfigService = new StoryConfigService();
 
-  private readonly audioService =
-    new AudioService();
+  private readonly audioService = new AudioService();
 
-  private readonly subtitleService =
-    new SubtitleService();
+  private readonly subtitleService = new SubtitleService();
+
+  private readonly soundEffectService = new SoundEffectService();
 
   // ======================================
   // PROCESAMIENTO DE HISTORIAS
@@ -59,8 +62,7 @@ export class StoryService {
     storyPath: string
   ): Promise<PreparedStory> {
 
-    const story =
-      await this.storyConfigService.loadStory(storyPath);
+    const story =  await this.storyConfigService.loadStory(storyPath);
 
     const scenes: PreparedScene[] = [];
 
@@ -122,11 +124,11 @@ export class StoryService {
 
   /**
    * Procesa una escena que contiene una única
-   * narración tradicional.
+   * narración tradicional y efectos sonoros opcionales.
    *
-   * Conserva el comportamiento original del sistema
-   * para garantizar la compatibilidad con historias
-   * generadas anteriormente.
+   * Conserva la compatibilidad con historias anteriores
+   * y extiende la duración de la escena cuando algún
+   * efecto sonoro finaliza después de la narración.
    *
    * @param scene Escena con su configuración resuelta.
    * @param fps Fotogramas por segundo.
@@ -139,31 +141,77 @@ export class StoryService {
     startFrame: number
   ): Promise<PreparedScene> {
 
+    // ======================================
+    // 1. PROCESAR NARRACIÓN
+    // ======================================
+
     const audioPath = path.join(
       "public",
       scene.audio
     );
 
-    const durationInSeconds =
+    const narrationDuration =
       await this.audioService.getDuration(audioPath);
 
-    const durationInFrames = Math.ceil(
-      durationInSeconds * fps
+    const narrationFrames = Math.ceil(
+      narrationDuration * fps
     );
+
+    // ======================================
+    // 2. GENERAR SUBTÍTULOS
+    // ======================================
 
     const subtitles =
       await this.subtitleService.getSubtitles(
         audioPath,
         scene.text,
-        durationInSeconds
+        narrationDuration
       );
+
+    // ======================================
+    // 3. PROCESAR EFECTOS SONOROS
+    // ======================================
+
+    const soundEffects =
+      await this.soundEffectService.prepareEffects(
+        scene.soundEffects,
+        fps
+      );
+
+    const soundEffectsEndFrame =
+      this.soundEffectService.getEndFrame(
+        soundEffects
+      );
+
+    // ======================================
+    // 4. CALCULAR DURACIÓN FINAL
+    // ======================================
+
+    const durationInFrames = Math.max(
+      narrationFrames,
+      soundEffectsEndFrame
+    );
+
+    // Conservar la duración original de las escenas
+    // cuando ningún efecto extiende su reproducción.
+    const durationInSeconds =
+      durationInFrames === narrationFrames
+        ? narrationDuration
+        : durationInFrames / fps;
 
     return {
       ...scene,
+
       dialogues: undefined,
+
+      soundEffects,
+
       durationInSeconds,
+
       durationInFrames,
+
       startFrame,
+
       subtitles,
     };
   }
@@ -174,16 +222,16 @@ export class StoryService {
 
   /**
    * Procesa una escena compuesta por múltiples
-   * intervenciones verbales.
+   * intervenciones verbales y efectos sonoros.
    *
    * Construye una línea temporal relativa al inicio
-   * de la escena, incorporando las duraciones reales
-   * de los audios y las pausas configuradas.
+   * de la escena, contemplando las duraciones reales
+   * de los audios, pausas y efectos asociados.
    *
    * @param scene Escena con diálogos resueltos.
    * @param fps Fotogramas por segundo.
    * @param startFrame Fotograma de inicio de la escena.
-   * @returns Escena con intervenciones sincronizadas.
+   * @returns Escena preparada para Remotion.
    */
   private async prepareDialogueScene(
     scene: Scene,
@@ -201,8 +249,22 @@ export class StoryService {
 
     const subtitles: Subtitle[] = [];
 
+    // ======================================
+    // 1. EFECTOS GENERALES DE LA ESCENA
+    // ======================================
+
+    const soundEffects: PreparedSoundEffect[] =
+      await this.soundEffectService.prepareEffects(
+        scene.soundEffects,
+        fps
+      );
+
     // Posición relativa al inicio de la escena.
     let currentFrame = 0;
+
+    // ======================================
+    // 2. PROCESAR INTERVENCIONES
+    // ======================================
 
     for (const dialogue of scene.dialogues) {
 
@@ -210,9 +272,13 @@ export class StoryService {
       // PAUSA ANTERIOR
       // ======================================
 
+      const pauseStartFrame = currentFrame;
+
       currentFrame += Math.round(
         (dialogue.pauseBefore ?? 0) * fps
       );
+
+      const speechStartFrame = currentFrame;
 
       // ======================================
       // DURACIÓN DEL AUDIO
@@ -230,6 +296,9 @@ export class StoryService {
         durationInSeconds * fps
       );
 
+      const speechEndFrame =
+        speechStartFrame + durationInFrames;
+
       // ======================================
       // SUBTÍTULOS DE LA INTERVENCIÓN
       // ======================================
@@ -241,24 +310,22 @@ export class StoryService {
           durationInSeconds
         );
 
-      // Convertir la posición temporal del diálogo
-      // a milisegundos para sincronizar sus subtítulos
-      // respecto al inicio de la escena.
       const offsetMs =
-        (currentFrame / fps) * 1000;
+        (speechStartFrame / fps) * 1000;
 
-            // Asociar la identidad visual del personaje
-      // a cada bloque de subtítulos de su intervención.
+      // Asociar la identidad visual del personaje
+      // a cada bloque de subtítulos.
       const speakerSubtitles: Subtitle[] =
         dialogueSubtitles.map(subtitle => ({
           ...subtitle,
+
           speaker: dialogue.speaker,
+
           speakerName: dialogue.speakerName,
+
           highlightColor: dialogue.highlightColor,
         }));
 
-      // Sincronizar los bloques respecto al inicio
-      // de la escena, conservando su identidad visual.
       subtitles.push(
         ...this.offsetSubtitles(
           speakerSubtitles,
@@ -267,17 +334,41 @@ export class StoryService {
       );
 
       // ======================================
+      // EFECTOS SONOROS DE LA INTERVENCIÓN
+      // ======================================
+
+      const dialogueSoundEffects =
+        await this.soundEffectService.prepareEffects(
+          dialogue.soundEffects,
+          fps,
+          {
+            pauseStartFrame,
+            speechStartFrame,
+            speechEndFrame,
+          }
+        );
+
+      // Centralizar todos los efectos preparados
+      // dentro de la escena.
+      soundEffects.push(
+        ...dialogueSoundEffects
+      );
+
+      // ======================================
       // REGISTRAR INTERVENCIÓN
       // ======================================
 
       dialogues.push({
         ...dialogue,
-        startFrame: currentFrame,
+
+        startFrame: speechStartFrame,
+
         durationInSeconds,
+
         durationInFrames,
       });
 
-      currentFrame += durationInFrames;
+      currentFrame = speechEndFrame;
 
       // ======================================
       // PAUSA POSTERIOR
@@ -288,12 +379,35 @@ export class StoryService {
       );
     }
 
+    // ======================================
+    // 3. CALCULAR DURACIÓN FINAL DE LA ESCENA
+    // ======================================
+
+    const soundEffectsEndFrame =
+      this.soundEffectService.getEndFrame(
+        soundEffects
+      );
+
+    // Evitar que un efecto sonoro sea interrumpido
+    // cuando finalizan las intervenciones verbales.
+    const durationInFrames = Math.max(
+      currentFrame,
+      soundEffectsEndFrame
+    );
+
     return {
       ...scene,
+
       dialogues,
-      durationInSeconds: currentFrame / fps,
-      durationInFrames: currentFrame,
+
+      soundEffects,
+
+      durationInSeconds: durationInFrames / fps,
+
+      durationInFrames,
+
       startFrame,
+
       subtitles,
     };
   }

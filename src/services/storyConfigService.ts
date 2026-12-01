@@ -31,6 +31,7 @@ import {
 } from "../config/defaults";
 
 import { resolveVisualConfig } from "../utils/visualConfig";
+import { SoundEffectService } from "./soundEffectService";
 
 /**
  * Servicio responsable de cargar y resolver
@@ -47,6 +48,9 @@ export class StoryConfigService {
 
   /** Servicio responsable de resolver las intervenciones verbales. */
   private readonly dialogueService = new DialogueService();
+
+  /** Servicio responsable de resolver los efectos sonoros. */
+  private readonly soundEffectService = new SoundEffectService();
 
   // ======================================
   // CARGAR HISTORIA
@@ -177,20 +181,20 @@ export class StoryConfigService {
   // ======================================
 
   /**
-   * Resuelve la configuración verbal de una escena.
+   * Resuelve la configuración verbal y sonora de una escena.
    *
-   * Admite tanto narraciones tradicionales como
-   * conversaciones entre múltiples personajes.
-   *
-   * Los formatos son mutuamente excluyentes para
-   * evitar ambigüedades durante la generación de audio.
+   * Admite narraciones tradicionales y conversaciones
+   * entre múltiples personajes, incorporando efectos
+   * sonoros independientes de las voces.
    *
    * @param scene Configuración original de la escena.
    * @param narrator Configuración resuelta del narrador.
-   * @returns Escena con su configuración verbal resuelta.
-   * @throws Error Si la configuración resulta inválida.
+   * @returns Escena con sus configuraciones resueltas.
    */
-  private resolveScene(scene: SceneConfig, narrator: NarratorConfig): Scene {
+  private resolveScene(
+    scene: SceneConfig,
+    narrator: NarratorConfig
+  ): Scene {
 
     // ======================================
     // VALIDAR RECURSOS
@@ -239,6 +243,16 @@ export class StoryConfigService {
     }
 
     // ======================================
+    // RESOLVER EFECTOS SONOROS
+    // ======================================
+
+    const soundEffects =
+      this.soundEffectService.resolveEffects(
+        scene.soundEffects,
+        "scene"
+      );
+
+    // ======================================
     // ESCENA CON DIÁLOGOS
     // ======================================
 
@@ -254,13 +268,13 @@ export class StoryConfigService {
       return {
         ...scene,
 
-        // Mantener una representación textual completa
-        // de la escena para consultas y compatibilidad.
         text: dialogues
           .map(dialogue => dialogue.text)
           .join(" "),
 
         dialogues,
+
+        soundEffects,
       };
     }
 
@@ -270,8 +284,12 @@ export class StoryConfigService {
 
     return {
       ...scene,
+
       text: scene.text!,
+
       dialogues: undefined,
+
+      soundEffects,
     };
   }
 

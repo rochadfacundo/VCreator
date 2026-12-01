@@ -10,6 +10,7 @@ import type {
   import { EmotionService } from "./emotionService";
   
   import { CharacterService } from "./characterService";
+import { SoundEffectService } from "./soundEffectService";
   
   /**
    * Responsable de resolver las intervenciones
@@ -24,107 +25,120 @@ import type {
 
 
     private readonly emotionService =  new EmotionService();
+
+    private readonly soundEffectService = new SoundEffectService();
   
-        /**
+     /**
      * Resuelve las intervenciones de una escena,
      * conservando su orden original.
      *
-     * Determina la voz, emoción, identidad visual
-     * y ruta de audio de cada intervención.
+     * Determina la voz, emoción, identidad visual,
+     * efectos sonoros y ruta de audio de cada intervención.
      *
      * @param dialogues Intervenciones de la escena.
      * @param narrator Configuración del narrador.
      * @param baseAudio Ruta base del audio de la escena.
      * @returns Colección de intervenciones resueltas.
      */
-        public resolveDialogues(
-            dialogues: Dialogue[],
-            narrator: NarratorConfig,
-            baseAudio: string
-          ): ResolvedDialogue[] {
-      
-            if (
-              !Array.isArray(dialogues) ||
-              dialogues.length === 0
-            ) {
-              throw new Error(
-                "Scene dialogues cannot be empty"
-              );
-            }
-      
-            return dialogues.map((dialogue, index) => {
-      
-              this.validateDialogue(dialogue);
-      
-              // Recuperar la identidad visual del personaje.
-              const character =
-                dialogue.speaker === "narrator"
-                  ? undefined
-                  : this.characterService.getCharacter(
-                      dialogue.speaker
-                    );
-      
-              // Resolver la configuración original de voz.
-              const baseVoice = this.resolveVoice(
-                dialogue.speaker,
-                narrator
-              );
-      
-              // Utilizar la emoción neutral por defecto.
-              const emotion =
-                dialogue.emotion ?? "neutral";
-      
-              // Aplicar la emoción sin modificar
-              // la configuración original del personaje.
-              const voice =
-                this.emotionService.applyEmotion(
-                  baseVoice,
-                  emotion
+    public resolveDialogues(dialogues: Dialogue[], narrator: NarratorConfig, baseAudio: string): ResolvedDialogue[] {
+    
+        if (
+        !Array.isArray(dialogues) ||
+        dialogues.length === 0
+        ) {
+        throw new Error(
+            "Scene dialogues cannot be empty"
+        );
+        }
+    
+        return dialogues.map((dialogue, index) => {
+    
+        // Validar la configuración de la intervención.
+        this.validateDialogue(dialogue);
+    
+        // Recuperar la identidad visual del personaje.
+        const character =
+            dialogue.speaker === "narrator"
+            ? undefined
+            : this.characterService.getCharacter(
+                dialogue.speaker
                 );
-      
-              return {
-                ...dialogue,
-      
-                emotion,
-      
-                voice,
-      
-                audio: this.resolveAudioPath(
-                  baseAudio,
-                  index + 1
-                ),
-      
-                speakerName: character?.name,
-      
-                highlightColor:
-                  dialogue.highlightColor ??
-                  character?.highlightColor,
-              };
-            });
-          }
-  
-    /**
-     * Obtiene la configuración de voz correspondiente
-     * al narrador o al personaje indicado.
-     *
-     * @param speaker Identificador del personaje.
-     * @param narrator Configuración del narrador.
-     * @returns Configuración de síntesis de voz.
-     */
-    private resolveVoice(
-      speaker: string,
-      narrator: NarratorConfig
-    ): NarratorConfig {
-  
-      if (speaker === "narrator") {
-        return { ...narrator };
-      }
-  
-      const character =
-        this.characterService.getCharacter(speaker);
-  
-      return { ...character.voice };
+    
+        // Resolver la configuración original de voz.
+        const baseVoice = this.resolveVoice(
+            dialogue.speaker,
+            narrator
+        );
+    
+        // Utilizar la emoción neutral por defecto.
+        const emotion =
+            dialogue.emotion ?? "neutral";
+    
+        // Aplicar la emoción sin modificar
+        // la configuración original del personaje.
+        const voice =
+            this.emotionService.applyEmotion(
+            baseVoice,
+            emotion
+            );
+    
+        // Resolver los efectos sonoros asociados
+        // a la intervención verbal.
+        const soundEffects =
+            this.soundEffectService.resolveEffects(
+            dialogue.soundEffects,
+            "dialogue"
+            );
+    
+        return {
+            ...dialogue,
+    
+            emotion,
+    
+            voice,
+    
+            audio: this.resolveAudioPath(
+            baseAudio,
+            index + 1
+            ),
+    
+            // El narrador no requiere un nombre visible.
+            speakerName: character?.name,
+    
+            // Priorizar el color particular de la intervención
+            // sobre el color general del personaje.
+            highlightColor:
+            dialogue.highlightColor ??
+            character?.highlightColor,
+    
+            soundEffects,
+        };
+    
+        });
     }
+  
+  /**
+   * Obtiene la configuración de voz correspondiente
+   * al narrador o al personaje indicado.
+   *
+   * @param speaker Identificador del personaje.
+   * @param narrator Configuración del narrador.
+   * @returns Configuración de síntesis de voz.
+   */
+  private resolveVoice(
+    speaker: string,
+    narrator: NarratorConfig
+  ): NarratorConfig {
+  
+    if (speaker === "narrator") {
+      return { ...narrator };
+    }
+  
+    const character =
+      this.characterService.getCharacter(speaker);
+  
+    return { ...character.voice };
+  }
   
     /**
      * Construye una ruta independiente para cada
