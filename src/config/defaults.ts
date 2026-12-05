@@ -166,6 +166,21 @@ import type {
     paddingBottom: 65,
   };
 
+  /**
+ * Margen inferior predeterminado de los subtítulos
+ * según el formato del video.
+ *
+ * En videos verticales se reserva un espacio mayor
+ * para evitar superposiciones con la interfaz de
+ * YouTube Shorts.
+ *
+ * Los videos horizontales conservan el margen habitual.
+ */
+export const DEFAULT_SUBTITLE_PADDING: Record<VideoFormat, number> = {
+  long: 65,
+  short: 360,
+};
+
   
   // ======================================
   // CONFIGURACIÓN GENERAL DE HISTORIAS

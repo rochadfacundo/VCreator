@@ -29,13 +29,11 @@ import type {
   
     fax: {
       name: "Fax",
-  
       voice: {
-        voice: "en-US-EricNeural",
-        rate: "+0%",
-        pitch: "+0Hz",
+        voice: "en-US-BrianNeural",
+        rate: "-15%",
+        pitch: "+5Hz",
       },
-  
       highlightColor: "#FB923C",
     },
   
@@ -50,7 +48,8 @@ import type {
   
       highlightColor: "#4ADE80",
     },
-  
+
+
     // ======================================
     // PERSONAJES INFANTILES
     // ======================================
@@ -100,6 +99,35 @@ import type {
       },
   
       highlightColor: "#C084FC",
+    },
+    oldMan: {
+      name: "Old Man",
+      voice: {
+        voice: "en-US-BrianNeural",
+        rate: "-15%",
+        pitch: "-25Hz",
+      },
+      highlightColor: "#D6D3D1",
+    },
+    waiter: {
+      name: "Waiter",
+      voice: {
+        voice: "en-US-AndrewNeural",
+        rate: "+0%",
+        pitch: "+5Hz",
+      },
+      highlightColor: "#F5DEB3",
+    },
+    blue: {
+      name: "Blue",
+    
+      voice: {
+        voice: "en-US-AriaNeural",
+        rate: "-15%",
+        pitch: "-15Hz",
+      },
+    
+      highlightColor: "#C084A5",
     },
   
   };

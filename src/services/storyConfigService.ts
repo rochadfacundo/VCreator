@@ -28,6 +28,8 @@ import {
   DEFAULT_INTRO,
   DEFAULT_OUTRO,
   DEFAULT_SUBTITLES,
+  DEFAULT_SUBTITLE_PADDING,
+  type VideoFormat,
 } from "../config/defaults";
 
 import { resolveVisualConfig } from "../utils/visualConfig";
@@ -159,7 +161,7 @@ export class StoryConfigService {
 
       visual: resolveVisualConfig(config.visual),
 
-      subtitles: this.resolveSubtitles(config.subtitles),
+      subtitles: this.resolveSubtitles(format, config.subtitles),
 
       intro: this.resolveTitleCard(
         config.intro,
@@ -300,27 +302,32 @@ export class StoryConfigService {
   // ======================================
 
   /**
-   * Resuelve la configuración de subtítulos
-   * de una historia.
+   * Resuelve la configuración de subtítulos de una historia
+   * considerando el formato del video.
    *
-   * Combina los valores predeterminados del
-   * sistema con las preferencias particulares
+   * Combina los valores generales del sistema, los valores
+   * específicos del formato y las preferencias particulares
    * definidas en el archivo JSON.
    *
-   * Valida los modos de visualización y las
-   * propiedades visuales antes de iniciar
+   * Valida las propiedades visuales antes de iniciar
    * el procesamiento audiovisual.
    *
+   * @param format Formato del video.
    * @param config Configuración particular de subtítulos.
    * @returns Configuración completa y validada.
    * @throws Error Si alguna propiedad resulta inválida.
    */
-  private resolveSubtitles(config?: StorySubtitleConfig): SubtitleConfig {
+  private resolveSubtitles(format: VideoFormat, config?: StorySubtitleConfig): SubtitleConfig {
 
-    const resolved: SubtitleConfig = {
-      ...DEFAULT_SUBTITLES,
-      ...config,
-    };
+  const resolved: SubtitleConfig = {
+    ...DEFAULT_SUBTITLES,
+
+    // Aplicar el margen correspondiente al formato.
+    paddingBottom: DEFAULT_SUBTITLE_PADDING[format],
+
+    // Las preferencias particulares tienen prioridad.
+    ...config,
+  };
 
     // ======================================
     // VALIDAR ESTADO
